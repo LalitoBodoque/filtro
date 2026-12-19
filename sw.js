@@ -2,7 +2,7 @@
 // Subir VERSION en 1 con cualquier cambio a los archivos de la app.
 // El dibujo (dibujo.png) NO necesita subir versión: se muestra el guardado al instante
 // y, si hay señal, se baja el nuevo por detrás; si cambió, la app lo cambia en pantalla sola.
-const VERSION = 'filtro-v5';
+const VERSION = 'filtro-v6';
 const DIBUJO = 'filtro-dibujo';
 const ARCHIVOS = [
   './',

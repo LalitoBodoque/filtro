@@ -8,6 +8,7 @@ App instalable (PWA) que solo muestra el dibujo "Filtro rápido - Cuadrilla y Pe
 - v3: abre en vertical (`orientation: portrait`, igual que Descansos) y en pantalla completa. El dibujo horizontal se acuesta 90° por CSS; Lalo voltea el cel para leerlo.
 - v1 (horizontal desde el manifest) y v2 (horizontal por código) se atoraban al abrir en el Redmi Note 15: el registro de adb mostró que HyperOS cancela la apertura (`hasBackToHome return START_ABORTED`) y había que picar varias veces. No regresar a forzar horizontal.
 - `dibujo.png` lleva la fecha de su versión arriba a la derecha, en gris ("Versión del 19 dic 2026"). Debe coincidir con la fecha del punto 5 de la guía del proyecto Ensayo General. Cada dibujo nuevo lleva su fecha.
+- v6: el dibujo siempre deja libre la franja del hueco de la cámara (`env(safe-area-inset-top)`). Al abrir, Chrome a veces deja usar esa franja y a veces no; antes eso hacía que unas veces saliera una franja blanca arriba y otras no. El tamaño se mide con JS sobre la caja real (`acomodar`), no con vh.
 - Ya no hay "Escoger dibujo" ni doble toque. Pellizcar: acercar.
 - Funciona sin internet (`sw.js`).
 

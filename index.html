@@ -18,17 +18,21 @@
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Caja del dibujo: toda la pantalla menos el hueco de la cámara.
+     Chrome a veces deja usar esa franja y a veces no; así sale siempre igual. */
+  #caja {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    top: env(safe-area-inset-top, 0px);
+    overflow: hidden;
+  }
   #dibujo {
     display: none;
-    width: 100vw; height: 100vh; height: 100dvh;
+    position: absolute; top: 50%; left: 50%;
     object-fit: contain;
+    transform: translate(-50%, -50%);
   }
   /* Dibujo horizontal: se acuesta para llenar la pantalla vertical (el cel se voltea para leerlo) */
-  #dibujo.acostado {
-    position: absolute; top: 50%; left: 50%;
-    width: 100vh; width: 100dvh; height: 100vw;
-    transform: translate(-50%, -50%) rotate(-90deg);
-  }
+  #dibujo.acostado { transform: translate(-50%, -50%) rotate(-90deg); }
   /* Aviso si no hay dibujo guardado y no hay señal */
   #aviso {
     display: none;
@@ -40,7 +44,7 @@
 </style>
 </head>
 <body>
-<img id="dibujo" alt="Filtro rápido">
+<div id="caja"><img id="dibujo" alt="Filtro rápido"></div>
 <div id="aviso">No pude cargar el dibujo.<br>Ábrela una vez con señal y ya queda guardado.</div>
 
 <script>
@@ -49,12 +53,24 @@
 const img = document.getElementById('dibujo');
 const aviso = document.getElementById('aviso');
 
+const caja = document.getElementById('caja');
+
+// Mide la caja real y acomoda el dibujo (acostado, ancho y alto se intercambian)
+function acomodar() {
+  const acostado = img.naturalWidth > img.naturalHeight;
+  img.classList.toggle('acostado', acostado);
+  const w = caja.clientWidth, h = caja.clientHeight;
+  img.style.width = (acostado ? h : w) + 'px';
+  img.style.height = (acostado ? w : h) + 'px';
+}
+
 img.onload = () => {
-  // Si el dibujo es más ancho que alto, se acuesta; si ya viene girado, se deja igual
-  img.classList.toggle('acostado', img.naturalWidth > img.naturalHeight);
+  acomodar();
   img.style.display = 'block';
   aviso.style.display = 'none';
 };
+// Si la pantalla cambia de tamaño (barras, hueco de la cámara), se vuelve a acomodar
+window.addEventListener('resize', () => { if (img.naturalWidth) acomodar(); });
 img.onerror = () => {
   img.style.display = 'none';
   aviso.style.display = 'flex';
