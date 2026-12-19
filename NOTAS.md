@@ -3,10 +3,11 @@
 App instalable (PWA) que solo muestra el dibujo "Filtro rápido - Cuadrilla y Peli" en el cel.
 
 ## Decisiones
-- v4: el dibujo vive en el repo como `dibujo.png`. Lalo decidió (19 dic 2026) que puede ser público. Cuando cambie el dibujo, Claudia sube el nuevo aquí y la app lo agarra sola: abre al instante con el guardado y, si hay señal, baja el nuevo por detrás para la siguiente vez.
+- v4: el dibujo vive en el repo como `dibujo.png`. Lalo decidió (19 dic 2026) que puede ser público. Cuando cambie el dibujo, Claudia sube el nuevo aquí (con visto bueno) y la app lo agarra sola: abre al instante con el guardado y, si hay señal, baja el nuevo por detrás y lo cambia en pantalla en unos segundos (v5).
 - `dibujo.png` va con las proporciones exactas de la pantalla del Redmi Note 15 (2392 x 1080), rellenando con blanco a los lados para no estirar ni recortar. Fondo de la página blanco, igual que el dibujo.
 - v3: abre en vertical (`orientation: portrait`, igual que Descansos) y en pantalla completa. El dibujo horizontal se acuesta 90° por CSS; Lalo voltea el cel para leerlo.
 - v1 (horizontal desde el manifest) y v2 (horizontal por código) se atoraban al abrir en el Redmi Note 15: el registro de adb mostró que HyperOS cancela la apertura (`hasBackToHome return START_ABORTED`) y había que picar varias veces. No regresar a forzar horizontal.
+- `dibujo.png` lleva la fecha de su versión arriba a la derecha, en gris ("Versión del 19 dic 2026"). Debe coincidir con la fecha del punto 5 de la guía del proyecto Ensayo General. Cada dibujo nuevo lleva su fecha.
 - Ya no hay "Escoger dibujo" ni doble toque. Pellizcar: acercar.
 - Funciona sin internet (`sw.js`).
 

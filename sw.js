@@ -1,8 +1,8 @@
 // Service worker de Filtro rápido: guarda la app y el dibujo para que abran sin internet.
 // Subir VERSION en 1 con cualquier cambio a los archivos de la app.
 // El dibujo (dibujo.png) NO necesita subir versión: se muestra el guardado al instante
-// y, si hay señal, se baja el nuevo por detrás para la siguiente vez que se abra.
-const VERSION = 'filtro-v4';
+// y, si hay señal, se baja el nuevo por detrás; si cambió, la app lo cambia en pantalla sola.
+const VERSION = 'filtro-v5';
 const DIBUJO = 'filtro-dibujo';
 const ARCHIVOS = [
   './',
@@ -29,6 +29,12 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Huella de una respuesta para saber si el dibujo cambió
+function huella(r) {
+  const h = r.headers;
+  return (h.get('etag') || '') + '|' + (h.get('last-modified') || '') + '|' + (h.get('content-length') || '');
+}
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
@@ -38,7 +44,16 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.open(DIBUJO).then(async (c) => {
       const guardado = await c.match('./dibujo.png');
       const nuevo = fetch(new Request('./dibujo.png', { cache: 'no-cache' }))
-        .then((r) => { if (r.ok) c.put('./dibujo.png', r.clone()); return r; })
+        .then(async (r) => {
+          if (!r.ok) return r;
+          await c.put('./dibujo.png', r.clone());
+          // Si es distinto al guardado, avisa a la app para que lo cambie en pantalla
+          if (guardado && huella(guardado) !== huella(r)) {
+            const ventanas = await self.clients.matchAll();
+            ventanas.forEach((v) => v.postMessage('dibujo-nuevo'));
+          }
+          return r;
+        })
         .catch(() => null);
       if (guardado) { e.waitUntil(nuevo); return guardado; }
       return (await nuevo) || Response.error();
