@@ -23,6 +23,12 @@
     width: 100vw; height: 100vh; height: 100dvh;
     object-fit: contain;
   }
+  /* Dibujo horizontal: se acuesta para llenar la pantalla vertical (el cel se voltea para leerlo) */
+  #dibujo.acostado {
+    position: absolute; top: 50%; left: 50%;
+    width: 100vh; width: 100dvh; height: 100vw;
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
   /* Pantalla para escoger el dibujo (solo la primera vez o con doble toque) */
   #escoger {
     display: none;
@@ -48,7 +54,8 @@
   <p>Se guarda solo en este cel. Para cambiarlo después: doble toque.</p>
   <button id="btnCancelar" class="cancelar">Cancelar</button>
 </div>
-<input type="file" id="archivo" accept="image/*">
+<!-- Sin "accept" para que Android abra el selector de archivos (con Drive) y no el de fotos -->
+<input type="file" id="archivo">
 
 <script>
 // ===== Guardado del dibujo en el cel (IndexedDB), nunca en internet =====
@@ -90,6 +97,10 @@ let urlActual = null;
 function mostrarDibujo(blob) {
   if (urlActual) URL.revokeObjectURL(urlActual);
   urlActual = URL.createObjectURL(blob);
+  img.onload = () => {
+    // Si el dibujo es más ancho que alto, se acuesta; si ya viene girado, se deja igual
+    img.classList.toggle('acostado', img.naturalWidth > img.naturalHeight);
+  };
   img.src = urlActual;
   img.style.display = 'block';
   escoger.style.display = 'none';
@@ -110,6 +121,8 @@ archivo.addEventListener('change', async () => {
   const f = archivo.files[0];
   archivo.value = '';
   if (!f) return;
+  // Solo se aceptan imágenes
+  if (!f.type.startsWith('image/')) { alert('Escoge una imagen (PNG o JPG).'); return; }
   try { await guardarDibujo(f); } catch (e) { console.error('No se pudo guardar', e); }
   mostrarDibujo(f);
 });
@@ -124,33 +137,14 @@ img.addEventListener('click', () => {
     mostrarEscoger(true);
   } else {
     ultimoToque = ahora;
-    // Plan B: si el cel no hizo caso al manifest, en el primer toque
-    // se pide pantalla completa y horizontal por código
-    forzarHorizontal();
   }
 });
-
-async function forzarHorizontal() {
-  try {
-    const yaHorizontal = window.innerWidth > window.innerHeight;
-    if (!document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches) {
-      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    }
-    if (!yaHorizontal && screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock('landscape');
-    }
-  } catch (e) { /* si no se puede, se queda como está */ }
-}
 
 // ===== Arranque =====
 (async () => {
   let blob = null;
   try { blob = await leerDibujo(); } catch (e) { console.error(e); }
   if (blob) mostrarDibujo(blob); else mostrarEscoger(false);
-  // Gira a horizontal ya con la app abierta (si se pide desde el manifest, Xiaomi se atora al abrir)
-  try {
-    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
-  } catch (e) { /* si no deja, el primer toque lo vuelve a intentar */ }
 })();
 
 // Para que funcione sin internet
