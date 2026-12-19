@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff">
 <title>Filtro rápido</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
 <style>
-  /* Todo negro y sin márgenes: solo se ve el dibujo */
+  /* Fondo blanco, igual que el dibujo, para que no se noten orillas */
   html, body {
     margin: 0; padding: 0; height: 100%; width: 100%;
-    background: #000; overflow: hidden;
-    /* Quita el zoom de doble toque pero deja pellizcar para acercar */
+    background: #fff; overflow: hidden;
+    /* Deja pellizcar para acercar */
     touch-action: pinch-zoom;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -29,125 +29,39 @@
     width: 100vh; width: 100dvh; height: 100vw;
     transform: translate(-50%, -50%) rotate(-90deg);
   }
-  /* Pantalla para escoger el dibujo (solo la primera vez o con doble toque) */
-  #escoger {
+  /* Aviso si no hay dibujo guardado y no hay señal */
+  #aviso {
     display: none;
     height: 100vh; height: 100dvh;
-    align-items: center; justify-content: center; flex-direction: column;
-    gap: 14px; color: #FAEEDA;
-    font-family: system-ui, sans-serif; text-align: center; padding: 20px;
-    box-sizing: border-box;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 24px; box-sizing: border-box;
+    font-family: system-ui, sans-serif; font-size: 18px; color: #633806;
   }
-  #escoger button {
-    font-size: 22px; padding: 16px 28px; border-radius: 10px; border: 0;
-    background: #FAEEDA; color: #633806; font-weight: 700;
-  }
-  #escoger p { margin: 0; font-size: 15px; opacity: .8; }
-  #escoger .cancelar { background: transparent; color: #FAEEDA; font-size: 16px; font-weight: 400; }
-  input[type=file] { display: none; }
 </style>
 </head>
 <body>
 <img id="dibujo" alt="Filtro rápido">
-<div id="escoger">
-  <button id="btnEscoger">Escoger dibujo</button>
-  <p>Se guarda solo en este cel. Para cambiarlo después: doble toque.</p>
-  <button id="btnCancelar" class="cancelar">Cancelar</button>
-</div>
-<!-- Sin "accept" para que Android abra el selector de archivos (con Drive) y no el de fotos -->
-<input type="file" id="archivo">
+<div id="aviso">No pude cargar el dibujo.<br>Ábrela una vez con señal y ya queda guardado.</div>
 
 <script>
-// ===== Guardado del dibujo en el cel (IndexedDB), nunca en internet =====
-const BD = 'filtro', TABLA = 'dibujo', LLAVE = 'actual';
-
-function abrirBD() {
-  return new Promise((ok, mal) => {
-    const pet = indexedDB.open(BD, 1);
-    pet.onupgradeneeded = () => pet.result.createObjectStore(TABLA);
-    pet.onsuccess = () => ok(pet.result);
-    pet.onerror = () => mal(pet.error);
-  });
-}
-async function leerDibujo() {
-  const bd = await abrirBD();
-  return new Promise((ok, mal) => {
-    const pet = bd.transaction(TABLA).objectStore(TABLA).get(LLAVE);
-    pet.onsuccess = () => ok(pet.result || null);
-    pet.onerror = () => mal(pet.error);
-  });
-}
-async function guardarDibujo(blob) {
-  const bd = await abrirBD();
-  return new Promise((ok, mal) => {
-    const tx = bd.transaction(TABLA, 'readwrite');
-    tx.objectStore(TABLA).put(blob, LLAVE);
-    tx.oncomplete = ok;
-    tx.onerror = () => mal(tx.error);
-  });
-}
-
-// ===== Pantalla =====
+// El dibujo vive en el repo (dibujo.png). El service worker lo guarda para
+// abrir sin señal y lo actualiza solo cuando hay internet.
 const img = document.getElementById('dibujo');
-const escoger = document.getElementById('escoger');
-const archivo = document.getElementById('archivo');
-const btnCancelar = document.getElementById('btnCancelar');
-let urlActual = null;
+const aviso = document.getElementById('aviso');
 
-function mostrarDibujo(blob) {
-  if (urlActual) URL.revokeObjectURL(urlActual);
-  urlActual = URL.createObjectURL(blob);
-  img.onload = () => {
-    // Si el dibujo es más ancho que alto, se acuesta; si ya viene girado, se deja igual
-    img.classList.toggle('acostado', img.naturalWidth > img.naturalHeight);
-  };
-  img.src = urlActual;
+img.onload = () => {
+  // Si el dibujo es más ancho que alto, se acuesta; si ya viene girado, se deja igual
+  img.classList.toggle('acostado', img.naturalWidth > img.naturalHeight);
   img.style.display = 'block';
-  escoger.style.display = 'none';
-}
-function mostrarEscoger(hayDibujo) {
+  aviso.style.display = 'none';
+};
+img.onerror = () => {
   img.style.display = 'none';
-  escoger.style.display = 'flex';
-  // Cancelar solo tiene sentido si ya hay un dibujo guardado
-  btnCancelar.style.display = hayDibujo ? 'block' : 'none';
-}
+  aviso.style.display = 'flex';
+};
+img.src = 'dibujo.png';
 
-document.getElementById('btnEscoger').addEventListener('click', () => archivo.click());
-btnCancelar.addEventListener('click', () => {
-  img.style.display = 'block';
-  escoger.style.display = 'none';
-});
-archivo.addEventListener('change', async () => {
-  const f = archivo.files[0];
-  archivo.value = '';
-  if (!f) return;
-  // Solo se aceptan imágenes
-  if (!f.type.startsWith('image/')) { alert('Escoge una imagen (PNG o JPG).'); return; }
-  try { await guardarDibujo(f); } catch (e) { console.error('No se pudo guardar', e); }
-  mostrarDibujo(f);
-});
-
-// ===== Doble toque = cambiar dibujo =====
-// Se usa 'click' y no 'pointerup' para que pellizcar con dos dedos no cuente como doble toque
-let ultimoToque = 0;
-img.addEventListener('click', () => {
-  const ahora = Date.now();
-  if (ahora - ultimoToque < 350) {
-    ultimoToque = 0;
-    mostrarEscoger(true);
-  } else {
-    ultimoToque = ahora;
-  }
-});
-
-// ===== Arranque =====
-(async () => {
-  let blob = null;
-  try { blob = await leerDibujo(); } catch (e) { console.error(e); }
-  if (blob) mostrarDibujo(blob); else mostrarEscoger(false);
-})();
-
-// Para que funcione sin internet
+// Para que funcione sin internet y se actualice solo
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
 }
