@@ -147,6 +147,10 @@ async function forzarHorizontal() {
   let blob = null;
   try { blob = await leerDibujo(); } catch (e) { console.error(e); }
   if (blob) mostrarDibujo(blob); else mostrarEscoger(false);
+  // Gira a horizontal ya con la app abierta (si se pide desde el manifest, Xiaomi se atora al abrir)
+  try {
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch (e) { /* si no deja, el primer toque lo vuelve a intentar */ }
 })();
 
 // Para que funcione sin internet

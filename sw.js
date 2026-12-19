@@ -1,7 +1,7 @@
 // Service worker de Filtro rápido: guarda la app para que abra sin internet.
 // Subir VERSION en 1 con cualquier cambio a los archivos, si no el cel no se entera.
 // El dibujo NO va aquí: vive en el cel (IndexedDB), nunca en el repo.
-const VERSION = 'filtro-v1';
+const VERSION = 'filtro-v2';
 const ARCHIVOS = [
   './',
   './index.html',
