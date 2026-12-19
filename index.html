@@ -73,6 +73,16 @@ function reacomodar() { if (img.naturalWidth) acomodar(); }
 window.addEventListener('resize', reacomodar);
 if (window.visualViewport) visualViewport.addEventListener('resize', reacomodar);
 [300, 800, 1500, 3000].forEach((ms) => setTimeout(reacomodar, ms));
+
+// Un toque pide pantalla completa otra vez: así Chrome suele prestar la franja de la cámara.
+// Solo si no está ya en pantalla completa (si sales con Atrás, el siguiente toque la vuelve a pedir).
+caja.addEventListener('click', () => {
+  if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => [100, 400, 1000].forEach((ms) => setTimeout(reacomodar, ms)))
+    .catch(() => { /* si Chrome no deja, se queda como está */ });
+});
+document.addEventListener('fullscreenchange', reacomodar);
 img.onerror = () => {
   img.style.display = 'none';
   aviso.style.display = 'flex';

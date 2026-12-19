@@ -9,6 +9,7 @@ App instalable (PWA) que solo muestra el dibujo "Filtro rápido - Cuadrilla y Pe
 - v1 (horizontal desde el manifest) y v2 (horizontal por código) se atoraban al abrir en el Redmi Note 15: el registro de adb mostró que HyperOS cancela la apertura (`hasBackToHome return START_ABORTED`) y había que picar varias veces. No regresar a forzar horizontal.
 - `dibujo.png` lleva la fecha de su versión arriba a la derecha, en gris ("Versión del 19 dic 2026"). Debe coincidir con la fecha del punto 5 de la guía del proyecto Ensayo General. Cada dibujo nuevo lleva su fecha.
 - v7: a pedido de Lalo, el dibujo usa toda la ventana, incluida la franja del hueco de la cámara (no le molesta el hueco). Chrome decide al abrir si presta esa franja; a veces la presta un momento después, por eso se vuelve a medir con cada `resize` y a los 0.3, 0.8, 1.5 y 3 s. El tamaño se mide con JS sobre la caja real (`acomodar`), no con vh. (v6 dejaba la franja libre siempre; se quitó.)
+- v8: un toque sobre el dibujo pide pantalla completa con la API de Fullscreen (si no está ya), porque al abrir Chrome a veces no presta la franja de la cámara (error conocido de Chrome al arrancar en pantalla completa con viewport-fit=cover). Con Atrás se sale de esa pantalla completa primero. Si no funciona en el Redmi, Lalo decidió dejar la franja así y no moverle más.
 - Ya no hay "Escoger dibujo" ni doble toque. Pellizcar: acercar.
 - Funciona sin internet (`sw.js`).
 
