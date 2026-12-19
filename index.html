@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Filtro rápido</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+  /* Todo negro y sin márgenes: solo se ve el dibujo */
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #000; overflow: hidden;
+    /* Quita el zoom de doble toque pero deja pellizcar para acercar */
+    touch-action: pinch-zoom;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #dibujo {
+    display: none;
+    width: 100vw; height: 100vh; height: 100dvh;
+    object-fit: contain;
+  }
+  /* Pantalla para escoger el dibujo (solo la primera vez o con doble toque) */
+  #escoger {
+    display: none;
+    height: 100vh; height: 100dvh;
+    align-items: center; justify-content: center; flex-direction: column;
+    gap: 14px; color: #FAEEDA;
+    font-family: system-ui, sans-serif; text-align: center; padding: 20px;
+    box-sizing: border-box;
+  }
+  #escoger button {
+    font-size: 22px; padding: 16px 28px; border-radius: 10px; border: 0;
+    background: #FAEEDA; color: #633806; font-weight: 700;
+  }
+  #escoger p { margin: 0; font-size: 15px; opacity: .8; }
+  #escoger .cancelar { background: transparent; color: #FAEEDA; font-size: 16px; font-weight: 400; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<img id="dibujo" alt="Filtro rápido">
+<div id="escoger">
+  <button id="btnEscoger">Escoger dibujo</button>
+  <p>Se guarda solo en este cel. Para cambiarlo después: doble toque.</p>
+  <button id="btnCancelar" class="cancelar">Cancelar</button>
+</div>
+<input type="file" id="archivo" accept="image/*">
+
+<script>
+// ===== Guardado del dibujo en el cel (IndexedDB), nunca en internet =====
+const BD = 'filtro', TABLA = 'dibujo', LLAVE = 'actual';
+
+function abrirBD() {
+  return new Promise((ok, mal) => {
+    const pet = indexedDB.open(BD, 1);
+    pet.onupgradeneeded = () => pet.result.createObjectStore(TABLA);
+    pet.onsuccess = () => ok(pet.result);
+    pet.onerror = () => mal(pet.error);
+  });
+}
+async function leerDibujo() {
+  const bd = await abrirBD();
+  return new Promise((ok, mal) => {
+    const pet = bd.transaction(TABLA).objectStore(TABLA).get(LLAVE);
+    pet.onsuccess = () => ok(pet.result || null);
+    pet.onerror = () => mal(pet.error);
+  });
+}
+async function guardarDibujo(blob) {
+  const bd = await abrirBD();
+  return new Promise((ok, mal) => {
+    const tx = bd.transaction(TABLA, 'readwrite');
+    tx.objectStore(TABLA).put(blob, LLAVE);
+    tx.oncomplete = ok;
+    tx.onerror = () => mal(tx.error);
+  });
+}
+
+// ===== Pantalla =====
+const img = document.getElementById('dibujo');
+const escoger = document.getElementById('escoger');
+const archivo = document.getElementById('archivo');
+const btnCancelar = document.getElementById('btnCancelar');
+let urlActual = null;
+
+function mostrarDibujo(blob) {
+  if (urlActual) URL.revokeObjectURL(urlActual);
+  urlActual = URL.createObjectURL(blob);
+  img.src = urlActual;
+  img.style.display = 'block';
+  escoger.style.display = 'none';
+}
+function mostrarEscoger(hayDibujo) {
+  img.style.display = 'none';
+  escoger.style.display = 'flex';
+  // Cancelar solo tiene sentido si ya hay un dibujo guardado
+  btnCancelar.style.display = hayDibujo ? 'block' : 'none';
+}
+
+document.getElementById('btnEscoger').addEventListener('click', () => archivo.click());
+btnCancelar.addEventListener('click', () => {
+  img.style.display = 'block';
+  escoger.style.display = 'none';
+});
+archivo.addEventListener('change', async () => {
+  const f = archivo.files[0];
+  archivo.value = '';
+  if (!f) return;
+  try { await guardarDibujo(f); } catch (e) { console.error('No se pudo guardar', e); }
+  mostrarDibujo(f);
+});
+
+// ===== Doble toque = cambiar dibujo =====
+// Se usa 'click' y no 'pointerup' para que pellizcar con dos dedos no cuente como doble toque
+let ultimoToque = 0;
+img.addEventListener('click', () => {
+  const ahora = Date.now();
+  if (ahora - ultimoToque < 350) {
+    ultimoToque = 0;
+    mostrarEscoger(true);
+  } else {
+    ultimoToque = ahora;
+    // Plan B: si el cel no hizo caso al manifest, en el primer toque
+    // se pide pantalla completa y horizontal por código
+    forzarHorizontal();
+  }
+});
+
+async function forzarHorizontal() {
+  try {
+    const yaHorizontal = window.innerWidth > window.innerHeight;
+    if (!document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+    if (!yaHorizontal && screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch (e) { /* si no se puede, se queda como está */ }
+}
+
+// ===== Arranque =====
+(async () => {
+  let blob = null;
+  try { blob = await leerDibujo(); } catch (e) { console.error(e); }
+  if (blob) mostrarDibujo(blob); else mostrarEscoger(false);
+})();
+
+// Para que funcione sin internet
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
