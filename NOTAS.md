@@ -12,6 +12,7 @@ App instalable (PWA) que solo muestra el dibujo "Filtro rápido - Cuadrilla y Pe
 - v8: un toque sobre el dibujo pide pantalla completa con la API de Fullscreen (si no está ya), porque al abrir Chrome a veces no presta la franja de la cámara (error conocido de Chrome al arrancar en pantalla completa con viewport-fit=cover). Con Atrás se sale de esa pantalla completa primero. Si no funciona en el Redmi, Lalo decidió dejar la franja así y no moverle más.
 - v9 tenía doble toque para cerrar con `window.close()`: en el Redmi no funcionó (Chrome no deja que la app se cierre sola). Se quitó en v10. Para salir: Atrás o el botón de inicio.
 - v10: al regresar a la app desde segundo plano también revisa si hay dibujo nuevo (`visibilitychange`).
+- v11: en la PC (ventana horizontal) el dibujo ya no se acuesta: se ve derecho y a todo lo ancho. Solo se acuesta cuando la ventana es vertical (el cel), así que en el cel abre igual que antes. En la PC, un clic pide pantalla completa; Esc para salir.
 - El letrero gris "Para salir de la pantalla completa..." lo pone Chrome cada vez que se pide pantalla completa con un toque (v8); la app no lo puede quitar. Se va solo en unos segundos.
 - Ya no hay "Escoger dibujo". Pellizcar: acercar.
 - Funciona sin internet (`sw.js`).

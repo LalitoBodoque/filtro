@@ -29,7 +29,7 @@
     object-fit: contain;
     transform: translate(-50%, -50%);
   }
-  /* Dibujo horizontal: se acuesta para llenar la pantalla vertical (el cel se voltea para leerlo) */
+  /* Dibujo horizontal en ventana vertical (cel): se acuesta para llenar la pantalla; el cel se voltea para leerlo. En PC no se acuesta. */
   #dibujo.acostado { transform: translate(-50%, -50%) rotate(-90deg); }
   /* Aviso si no hay dibujo guardado y no hay señal */
   #aviso {
@@ -53,11 +53,13 @@ const aviso = document.getElementById('aviso');
 
 const caja = document.getElementById('caja');
 
-// Mide la caja real y acomoda el dibujo (acostado, ancho y alto se intercambian)
+// Mide la caja real y acomoda el dibujo (acostado, ancho y alto se intercambian).
+// Solo se acuesta si el dibujo es horizontal y la ventana es vertical (el cel).
+// En la PC la ventana ya es horizontal: el dibujo se ve derecho, a todo lo ancho.
 function acomodar() {
-  const acostado = img.naturalWidth > img.naturalHeight;
-  img.classList.toggle('acostado', acostado);
   const w = caja.clientWidth, h = caja.clientHeight;
+  const acostado = img.naturalWidth > img.naturalHeight && h > w;
+  img.classList.toggle('acostado', acostado);
   img.style.width = (acostado ? h : w) + 'px';
   img.style.height = (acostado ? w : h) + 'px';
 }
