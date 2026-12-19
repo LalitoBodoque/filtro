@@ -76,7 +76,12 @@ if (window.visualViewport) visualViewport.addEventListener('resize', reacomodar)
 
 // Un toque pide pantalla completa otra vez: así Chrome suele prestar la franja de la cámara.
 // Solo si no está ya en pantalla completa (si sales con Atrás, el siguiente toque la vuelve a pedir).
+let ultimoToque = 0;
 caja.addEventListener('click', () => {
+  // Doble toque: cierra la app
+  const ahora = Date.now();
+  if (ahora - ultimoToque < 350) { window.close(); return; }
+  ultimoToque = ahora;
   if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
   document.documentElement.requestFullscreen({ navigationUI: 'hide' })
     .then(() => [100, 400, 1000].forEach((ms) => setTimeout(reacomodar, ms)))
