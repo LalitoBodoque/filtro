@@ -100,6 +100,14 @@ document.addEventListener('visibilitychange', () => {
 // Para que funcione sin internet y se actualice solo
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
+  // Si entra una versión nueva de la app mientras está abierta, recarga una vez sola
+  const habiaControl = !!navigator.serviceWorker.controller;
+  let recargada = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControl || recargada) return;
+    recargada = true;
+    location.reload();
+  });
   // Si llegó un dibujo nuevo mientras la app está abierta, se cambia en pantalla
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data === 'dibujo-nuevo') img.src = 'dibujo.png?v=' + Date.now();

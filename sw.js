@@ -2,7 +2,7 @@
 // Subir VERSION en 1 con cualquier cambio a los archivos de la app.
 // El dibujo (dibujo.png) NO necesita subir versión: se muestra el guardado al instante
 // y, si hay señal, se baja el nuevo por detrás; si cambió, la app lo cambia en pantalla sola.
-const VERSION = 'filtro-v11';
+const VERSION = 'filtro-v12';
 const DIBUJO = 'filtro-dibujo';
 const ARCHIVOS = [
   './',
@@ -14,7 +14,8 @@ const ARCHIVOS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(Promise.all([
-    caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)),
+    // cache: 'reload' para no guardar una copia vieja que el navegador tenga a la mano
+    caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' })))),
     caches.open(DIBUJO).then((c) => c.add(new Request('./dibujo.png', { cache: 'no-cache' })))
   ]));
   self.skipWaiting();
@@ -57,6 +58,23 @@ self.addEventListener('fetch', (e) => {
         .catch(() => null);
       if (guardado) { e.waitUntil(nuevo); return guardado; }
       return (await nuevo) || Response.error();
+    }));
+    return;
+  }
+
+  // La página (index.html): primero internet, para que los cambios de la app
+  // salgan al abrir sin teclas raras. Si no hay señal o tarda más de 3 s, la guardada.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(caches.open(VERSION).then(async (c) => {
+      const red = fetch(new Request(e.request.url, { cache: 'no-cache' }))
+        .then((r) => { if (r.ok) c.put('./index.html', r.clone()); return r; })
+        .catch(() => null);
+      const espera = new Promise((ok) => setTimeout(() => ok(null), 3000));
+      const r = await Promise.race([red, espera]);
+      if (r) return r;
+      const guardada = await c.match('./index.html');
+      if (guardada) { e.waitUntil(red); return guardada; }
+      return (await red) || Response.error();
     }));
     return;
   }
